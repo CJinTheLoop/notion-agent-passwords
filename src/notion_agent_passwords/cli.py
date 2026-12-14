@@ -214,8 +214,8 @@ def find_project(cfg: dict, name: str) -> dict:
     for row in rows:
         if title_of(row, "Name").strip().lower() == needle:
             return row
-    names = ", ".join(title_of(r, "Name") for r in rows) or "(none)"
-    die(f"No project named {name!r}. Have: {names}")
+    names = ", ".join(clean(title_of(r, "Name")) for r in rows) or "(none)"
+    die(f"No project named {clean(name)!r}. Have: {names}")
     raise AssertionError
 
 
@@ -363,7 +363,7 @@ def cmd_encrypt_all(cfg: dict, dry_run: bool) -> None:
         if not props:
             continue
         done += 1
-        print(f"{'would encrypt' if dry_run else 'encrypting'}\t{title_of(row, 'Service')}")
+        print(f"{'would encrypt' if dry_run else 'encrypting'}\t{clean(title_of(row, 'Service'))}")
         if not dry_run:
             api(cfg, "PATCH", f"/pages/{row['id']}", {"properties": props})
     print(f"{done} row(s) {'to encrypt' if dry_run else 'encrypted'}. Notion keeps earlier versions in page history, so rotate any secret that was stored as plain text.")
