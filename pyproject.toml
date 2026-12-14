@@ -1,0 +1,17 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "saas-password-manager"
+version = "0.1.0"
+description = "CLI to store and fetch SaaS project logins from a Notion Projects/Accounts database."
+readme = "README.md"
+requires-python = ">=3.9"
+license = { text = "MIT" }
+
+[project.scripts]
+saas-passwords = "saas_password_manager.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
