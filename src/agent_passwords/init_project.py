@@ -25,7 +25,7 @@ ACCOUNT_NAMES = {
     "manual_signups.md",
 }
 
-ENV_EXAMPLE = """# saas-password-manager (Notion). Real values live in gitignored .env
+ENV_EXAMPLE = """# agent-passwords (Notion). Real values live in gitignored .env
 NOTION_ACCOUNTS_TOKEN=
 NOTION_PROJECTS_DB=
 NOTION_ACCOUNTS_DB=
@@ -110,7 +110,7 @@ def upsert_dotenv(root: Path, cfg: dict, page_url: str, hub_url: str) -> None:
         if not added:
             if text and not text.endswith("\n"):
                 text += "\n"
-            text += "\n# saas-password-manager (Notion)\n"
+            text += "\n# agent-passwords (Notion)\n"
             added = True
         text += f"{key}={val}\n"
     if added or not path.exists():
@@ -119,9 +119,9 @@ def upsert_dotenv(root: Path, cfg: dict, page_url: str, hub_url: str) -> None:
 
 def ensure_claude(root: Path) -> None:
     path = root / "CLAUDE.md"
-    line = "Accounts: follow AGENTS.md (saas-passwords).\n"
+    line = "Accounts: follow AGENTS.md (agent-passwords).\n"
     if path.exists():
-        if "saas-passwords" in path.read_text():
+        if "agent-passwords" in path.read_text():
             return
         path.write_text(line + "\n" + path.read_text())
         return
@@ -172,7 +172,7 @@ def print_agent_import_hint(name: str, files: list[Path], root: Path) -> None:
     print("import\tagent_required")
     print(
         "hint\tRead each accounts file yourself and run "
-        f"`saas-passwords add {name} --service …` per login. "
+        f"`agent-passwords add {name} --service …` per login. "
         "Do not use regex. See AGENTS.md → Importing accounts.md."
     )
     if not files:
@@ -203,7 +203,7 @@ def run_init(cfg: dict, args, *, api, query_all, title_of, rt) -> None:
             print("files\t(none)")
         for path in files:
             print(f"file\t{path.relative_to(root)}")
-        print("hint\tAgent: read these files and `saas-passwords add` each login (see AGENTS.md).")
+        print("hint\tAgent: read these files and `agent-passwords add` each login (see AGENTS.md).")
         return
 
     page = find_project(cfg, name, query_all, title_of)

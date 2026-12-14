@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Store and fetch SaaS project logins from Notion Projects / Accounts databases.
+"""Store and fetch project logins from Notion Projects / Accounts databases.
 
 Works from Cursor, Claude Code, or a normal terminal. Python standard library only.
 
@@ -7,8 +7,8 @@ Config, first match wins per field:
 
   Product repo `.env` (walk up from cwd to `.git`):
     NOTION_ACCOUNTS_TOKEN, NOTION_PROJECTS_DB, NOTION_ACCOUNTS_DB
-  Then `$SAAS_PASSWORD_MANAGER_CONFIG` or
-    ~/.config/saas-password-manager/config.json
+  Then `$AGENT_PASSWORDS_CONFIG` or
+    ~/.config/agent-passwords/config.json
 
   JSON: { "token": "...", "projects_db": "...", "accounts_db": "..." }
 """
@@ -29,7 +29,7 @@ NOTION = os.environ.get("NOTION_API_BASE", "https://api.notion.com/v1")
 VERSION = "2022-06-28"
 
 CONFIG_CANDIDATES = [
-    Path.home() / ".config/saas-password-manager/config.json",
+    Path.home() / ".config/agent-passwords/config.json",
 ]
 
 
@@ -66,7 +66,7 @@ def load_env_file(path: Path) -> None:
 
 
 def config_path() -> Path:
-    env = os.environ.get("SAAS_PASSWORD_MANAGER_CONFIG")
+    env = os.environ.get("AGENT_PASSWORDS_CONFIG")
     if env:
         return Path(env).expanduser()
     for path in CONFIG_CANDIDATES:
@@ -245,11 +245,11 @@ def cmd_get(cfg: dict, project: str, service: str, field: str = "") -> None:
         needle = service.strip().lower()
         rows = [r for r in all_rows if title_of(r, "Service").strip().lower() == needle]
     if not rows:
-        die(f"No service {service!r} on {project}. Try: saas-passwords list {project}")
+        die(f"No service {service!r} on {project}. Try: agent-passwords list {project}")
     row = rows[0]
     props = row.get("properties") or {}
     if field:
-        # Print just the value, so it can be captured: TOKEN=$(saas-passwords get proj Svc --field password)
+        # Print just the value, so it can be captured: TOKEN=$(agent-passwords get proj Svc --field password)
         print(title_of(row, FIELDS[field]))
         return
     print(f"service: {title_of(row, 'Service')}")
@@ -355,13 +355,13 @@ def cmd_setup(parent: str, dry_run: bool) -> None:
     path.chmod(0o600)
     print(f"Created Projects ({pdb}) and Accounts ({adb}).")
     print(f"Config written to {path} (mode 600).")
-    print("Next: saas-passwords new-project MyProduct --description 'what it is'")
+    print("Next: agent-passwords new-project MyProduct --description 'what it is'")
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(
-        prog="saas-passwords",
-        description="Store and fetch SaaS project logins from Notion.",
+        prog="agent-passwords",
+        description="Store and fetch project logins from Notion.",
     )
     sub = parser.add_subparsers(dest="cmd", required=True)
 
@@ -433,7 +433,7 @@ def main() -> None:
     elif args.cmd == "new-project":
         cmd_new_project(cfg, args.name, args.description, args.repo)
     elif args.cmd in {"init", "import", "scan"}:
-        from saas_password_manager.init_project import run_init
+        from agent_passwords.init_project import run_init
 
         run_init(cfg, args, api=api, query_all=query_all, title_of=title_of, rt=rt)
 

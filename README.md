@@ -1,8 +1,10 @@
-# saas-passwords
+<p align="center"><img src="assets/banner.png" alt="agent-passwords: logins for AI agents, kept out of the chat" width="100%"></p>
+
+# agent-passwords
 
 Give AI agents the logins and API keys they need without pasting them into chat or committing them to git.
 
-The vault is a Notion database: one page per project, one row per login. A small command, `saas-passwords`, sits in front of it. An agent runs `saas-passwords get myproject Vercel --field password` and gets back exactly one secret. It never browses the whole vault.
+The vault is a Notion database: one page per project, one row per login. A small command, `agent-passwords`, sits in front of it. An agent runs `agent-passwords get myproject Vercel --field password` and gets back exactly one secret. It never browses the whole vault.
 
 It is one Python file with no dependencies. No packages to install. It works the same from Claude Code, Cursor, or a plain terminal.
 
@@ -22,14 +24,14 @@ To keep it as safe as it can be:
 
 ## Set up Notion (5 minutes)
 
-1. **Create an integration.** Go to <https://www.notion.so/profile/integrations>, choose *New integration*, name it `saas-passwords`, pick your vault workspace, and keep the type *Internal*. Under capabilities leave *Read content*, *Update content* and *Insert content* on. Copy the token (`ntn_...`).
-2. **Create an empty page** called `Vault` (or anything). Open it, click the `...` menu, then *Connections*, and add your `saas-passwords` integration. This is the only thing the integration can see.
+1. **Create an integration.** Go to <https://www.notion.so/profile/integrations>, choose *New integration*, name it `agent-passwords`, pick your vault workspace, and keep the type *Internal*. Under capabilities leave *Read content*, *Update content* and *Insert content* on. Copy the token (`ntn_...`).
+2. **Create an empty page** called `Vault` (or anything). Open it, click the `...` menu, then *Connections*, and add your `agent-passwords` integration. This is the only thing the integration can see.
 3. **Copy the page link** (`...` menu, *Copy link*).
 4. **Let the tool build the databases.** It creates a *Projects* database and an *Accounts* database, links them, and writes your config:
 
    ```bash
    export NOTION_ACCOUNTS_TOKEN=ntn_...      # or leave it unset and you'll be asked, input hidden
-   saas-passwords setup --parent "https://www.notion.so/Vault-0123456789abcdef0123456789abcdef"
+   agent-passwords setup --parent "https://www.notion.so/Vault-0123456789abcdef0123456789abcdef"
    ```
 
    Use `--dry-run` first to see exactly what will be created.
@@ -57,33 +59,33 @@ The databases look like this. If you would rather build them by hand, make the s
 ## Install the command
 
 ```bash
-git clone https://github.com/CJinTheLoop/saas-passwords.git
-cd saas-passwords
-chmod +x scripts/saas-passwords
+git clone https://github.com/CJinTheLoop/agent-passwords.git
+cd agent-passwords
+chmod +x scripts/agent-passwords
 mkdir -p ~/.local/bin
-ln -sf "$(pwd)/scripts/saas-passwords" ~/.local/bin/saas-passwords   # make sure ~/.local/bin is on PATH
-saas-passwords projects
+ln -sf "$(pwd)/scripts/agent-passwords" ~/.local/bin/agent-passwords   # make sure ~/.local/bin is on PATH
+agent-passwords projects
 ```
 
-`setup` writes `~/.config/saas-password-manager/config.json` with mode 600. You can also keep the three values in a gitignored `.env` in a product repo (`NOTION_ACCOUNTS_TOKEN`, `NOTION_PROJECTS_DB`, `NOTION_ACCOUNTS_DB`, see [templates/env.example](templates/env.example)). The `.env` is read first, then the config file. Never commit either.
+`setup` writes `~/.config/agent-passwords/config.json` with mode 600. You can also keep the three values in a gitignored `.env` in a product repo (`NOTION_ACCOUNTS_TOKEN`, `NOTION_PROJECTS_DB`, `NOTION_ACCOUNTS_DB`, see [templates/env.example](templates/env.example)). The `.env` is read first, then the config file. Never commit either.
 
 ## Use it
 
 ```bash
-saas-passwords new-project MyProduct --description "what it is" --repo https://github.com/me/myproduct
-saas-passwords projects
-saas-passwords list MyProduct                       # service, username, URL. No passwords.
-saas-passwords get MyProduct Vercel                 # full record, includes the password
-saas-passwords get MyProduct Vercel --field password   # just the value, for capturing
+agent-passwords new-project MyProduct --description "what it is" --repo https://github.com/me/myproduct
+agent-passwords projects
+agent-passwords list MyProduct                       # service, username, URL. No passwords.
+agent-passwords get MyProduct Vercel                 # full record, includes the password
+agent-passwords get MyProduct Vercel --field password   # just the value, for capturing
 
 # add a login. Prefer stdin: a --password argument shows up in shell history and `ps`.
-printf '%s\n' "$PASS" | saas-passwords add MyProduct --service Vercel --username me@example.com --url https://vercel.com --password-stdin
+printf '%s\n' "$PASS" | agent-passwords add MyProduct --service Vercel --username me@example.com --url https://vercel.com --password-stdin
 ```
 
 ### The rule that matters: read into a variable, never onto the screen
 
 ```bash
-export VERCEL_TOKEN=$(saas-passwords get MyProduct Vercel --field password)
+export VERCEL_TOKEN=$(agent-passwords get MyProduct Vercel --field password)
 echo ${#VERCEL_TOKEN}      # prints the length, proves it loaded, shows nothing
 npx vercel whoami
 ```
@@ -93,7 +95,7 @@ npx vercel whoami
 Copy [templates/AGENTS.section.md](templates/AGENTS.section.md) into each product repo's `AGENTS.md` and replace `REPLACE_PROJECT_NAME`, `REPLACE_NOTION_PAGE_URL` and `REPLACE_NOTION_HUB_URL`. Add this line to its `CLAUDE.md`:
 
 ```text
-Accounts: follow AGENTS.md (saas-passwords).
+Accounts: follow AGENTS.md (agent-passwords).
 ```
 
 Or paste a prompt and let the agent do it:
@@ -101,7 +103,7 @@ Or paste a prompt and let the agent do it:
 - New repo: [templates/BOOTSTRAP_PROMPT.md](templates/BOOTSTRAP_PROMPT.md)
 - Old repo with an `accounts.md`: [templates/INITIALIZE_PROMPT.md](templates/INITIALIZE_PROMPT.md). The agent reads the file itself and runs `add` for each login, then deletes the file. There is deliberately no regex importer.
 
-For Claude Code there is also a ready skill: copy [skills/saas-passwords](skills/saas-passwords/SKILL.md) to `~/.claude/skills/saas-passwords/` so the agent reaches for the CLI whenever a task needs a credential.
+For Claude Code there is also a ready skill: copy [skills/agent-passwords](skills/agent-passwords/SKILL.md) to `~/.claude/skills/agent-passwords/` so the agent reaches for the CLI whenever a task needs a credential.
 
 ## Test
 

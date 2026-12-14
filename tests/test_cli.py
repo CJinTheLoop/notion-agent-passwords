@@ -45,9 +45,9 @@ class Flow(unittest.TestCase):
         srv = HTTPServer(("127.0.0.1", 0), Fake); threading.Thread(target=srv.serve_forever, daemon=True).start()
         home = tempfile.mkdtemp()
         env = {**os.environ, "HOME": home, "NOTION_API_BASE": f"http://127.0.0.1:{srv.server_port}", "NOTION_ACCOUNTS_TOKEN": "ntn_test",
-               "PYTHONPATH": str(ROOT / "src"), "SAAS_PASSWORD_MANAGER_CONFIG": f"{home}/cfg.json"}
+               "PYTHONPATH": str(ROOT / "src"), "AGENT_PASSWORDS_CONFIG": f"{home}/cfg.json"}
         def run(*a, inp=None):
-            r = subprocess.run([sys.executable, "-m", "saas_password_manager", *a], env=env, input=inp, capture_output=True, text=True, cwd=home)
+            r = subprocess.run([sys.executable, "-m", "agent_passwords", *a], env=env, input=inp, capture_output=True, text=True, cwd=home)
             self.assertEqual(r.returncode, 0, r.stderr); return r.stdout
         run("setup", "--parent", "https://notion.so/Vault-" + "ab" * 16)
         self.assertEqual(oct(os.stat(f"{home}/cfg.json").st_mode)[-3:], "600")
