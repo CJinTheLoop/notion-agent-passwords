@@ -1,51 +1,22 @@
 # Initialize prompt (old product repos)
 
-Paste everything below the line into Cursor or Claude Code **in the product repo root**.
-
-Use this on existing projects that already have `accounts.md` / `ACCOUNTS.md` (or similar). For a brand-new empty repo, [BOOTSTRAP_PROMPT.md](BOOTSTRAP_PROMPT.md) is enough.
+Paste everything below the line into Claude Code or Cursor in the product repo root. Use it on an existing project that keeps logins in `accounts.md` or similar. It assumes `notion-agent-passwords` is installed and set up (see the README).
 
 ---
 
-Initialize agent-passwords for this old project.
+Move this project's logins into the notion-agent-passwords vault.
 
-Goal: Notion project exists, `AGENTS.md` / `.env` / `CLAUDE.md` are set up, and **you** (the agent) import every login from local account markdown into Notion with `agent-passwords add`. Do not use regex parsers.
-
-Do this, in order:
-
-1. Confirm `agent-passwords` is on PATH. If not, tell me to symlink `agent-passwords/scripts/agent-passwords` to `~/.local/bin`. Do not invent a second password store.
-
-2. From the **git repo root** list local account files (paths only, no passwords):
-
-   `agent-passwords scan`
-
-3. Initialize Notion + agent files (does **not** parse or delete `accounts.md`):
-
-   `agent-passwords init`
-
-   Optional flags if the folder name is wrong or you know the GitHub URL:
-
-   `agent-passwords init --name ProjectName --repo https://github.com/org/repo --description "one line"`
-
-4. That command will:
-   - Create the Notion project row if it does not exist
-   - Write gitignored `.env` with Notion keys and page/hub URLs (do not print the token)
-   - Add empty keys to `.env.example` and ensure `.env` is gitignored
-   - Insert/refresh the Project accounts section in `AGENTS.md` (keep other rules)
-   - Add `Accounts: follow AGENTS.md (agent-passwords).` to `CLAUDE.md`
-   - Print any `accounts.md` paths found and `import agent_required`
-
-5. **AI import (required):** Read each listed file yourself. For every distinct login, mailbox, API key, or token, run:
-
-   `agent-passwords add ProjectName --service NAME --username USER --password 'PASS' --url URL --notes TEXT`
-
-   - Put API keys/tokens in `--password` when there is no separate password.
-   - Skip note-only sections (DNS, TODOs) unless they contain a usable secret.
-   - Re-running `add` for a new service name is fine; check `list` first to avoid obvious duplicates.
-
-6. Confirm with `agent-passwords list ProjectName` (no passwords). Count should match what you imported.
-
-7. Delete local `accounts.md` / `ACCOUNTS.md` only after a successful import. Notion is the store. Do not recreate them.
-
-8. Do not commit `.env`. Do not paste passwords, PATs, or API keys into chat, git, or wiki.
-
-9. Reply with: project name, Notion page URL, files touched, how many accounts added. No secret values.
+1. Run `notion-agent-passwords scan` to list local account files (paths only).
+2. Run `notion-agent-passwords init`. It creates the Notion project row if needed and writes `AGENTS.md` and `CLAUDE.md`. It does not write any token or secret into this repo, and it does not read your account files.
+3. Read each listed file yourself. For every distinct login, mailbox, API key or token, run:
+   ```
+   notion-agent-passwords add PROJECT --service NAME --username USER --url URL --notes TEXT --password-stdin <<'EOF'
+   the-password-exactly-as-written
+   EOF
+   ```
+   Use the quoted `'EOF'` heredoc exactly like this. Do not put the password in double quotes or in an argument: characters like `$`, backticks and `!` would be expanded or corrupted, and a value taken from an untrusted file could run a command.
+   Put API keys in the password field when there is no separate password. Skip sections that are only notes, like DNS or TODOs, unless they hold a usable secret.
+4. Run `notion-agent-passwords list PROJECT` and check the count matches what you imported.
+5. Every secret you read in step 3 is now in this chat transcript. Say so in your reply and tell me to rotate anything important afterwards. Then delete the local account files only after the import is confirmed. Do not recreate them. Make sure they are not in git history; if they are, tell me so I can rotate those secrets.
+6. Never print passwords, tokens or keys in chat, commits or docs.
+7. Reply with the project name, the Notion page URL, the files you changed and how many accounts you added. No secret values.

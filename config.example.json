@@ -2,6 +2,6 @@
   "token": "ntn_REPLACE_ME",
   "projects_db": "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx",
   "accounts_db": "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx",
-  "hub_url": "https://www.notion.so/your-projects-hub-page",
-  "notion_version": "2022-06-28"
+  "age_recipient": "age1...",
+  "age_identity": "~/.config/notion-agent-passwords/age-key.txt"
 }

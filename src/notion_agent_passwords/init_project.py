@@ -1,4 +1,4 @@
-"""Initialize a product repo: Notion project, AGENTS.md, .env. Account import is AI-driven."""
+"""Initialize a product repo: Notion project, AGENTS.md, CLAUDE.md. Never writes secrets into the repo. Account import is AI-driven."""
 
 from __future__ import annotations
 
@@ -25,15 +25,6 @@ ACCOUNT_NAMES = {
     "manual_signups.md",
 }
 
-ENV_EXAMPLE = """# agent-passwords (Notion). Real values live in gitignored .env
-NOTION_ACCOUNTS_TOKEN=
-NOTION_PROJECTS_DB=
-NOTION_ACCOUNTS_DB=
-NOTION_PROJECT_PAGE_URL=
-NOTION_PROJECTS_HUB_URL=
-"""
-
-
 def repo_root() -> Path:
     here = Path.cwd().resolve()
     for folder in [here, *here.parents]:
@@ -53,7 +44,7 @@ def git_remote(root: Path) -> str:
         text=True,
     )
     url = (proc.stdout or "").strip()
-    url = re.sub(r"https://[^/@]+@", "https://", url)
+    url = re.sub(r"^([a-z+]+://)[^/@]+@", r"\1", url)  # never send credentials embedded in a remote URL to Notion
     if url.endswith(".git"):
         url = url[:-4]
     return url
@@ -71,57 +62,11 @@ def scan_account_files(root: Path) -> list[Path]:
     return sorted(found)
 
 
-def ensure_gitignore(root: Path) -> None:
-    path = root / ".gitignore"
-    block = "\n# local secrets\n.env\n.env.*\n!.env.example\n"
-    if not path.exists():
-        path.write_text(".env\n.env.*\n!.env.example\n")
-        return
-    text = path.read_text()
-    if re.search(r"(?m)^/?\.env(\.\*|\*)?\s*$", text):  # `.env`, `.env.*` or `.env*` on a line of its own
-        return
-    path.write_text(text.rstrip() + block)
-
-
-def ensure_env_example(root: Path) -> None:
-    path = root / ".env.example"
-    if path.exists() and "NOTION_ACCOUNTS_TOKEN=" in path.read_text():
-        return
-    if path.exists():
-        path.write_text(path.read_text().rstrip() + "\n\n" + ENV_EXAMPLE)
-        return
-    path.write_text(ENV_EXAMPLE)
-
-
-def upsert_dotenv(root: Path, cfg: dict, page_url: str, hub_url: str) -> None:
-    path = root / ".env"
-    values = {
-        "NOTION_ACCOUNTS_TOKEN": cfg["token"],
-        "NOTION_PROJECTS_DB": cfg["projects_db"],
-        "NOTION_ACCOUNTS_DB": cfg["accounts_db"],
-        "NOTION_PROJECT_PAGE_URL": page_url,
-        "NOTION_PROJECTS_HUB_URL": hub_url,
-    }
-    text = path.read_text() if path.exists() else ""
-    added = False
-    for key, val in values.items():
-        if re.search(rf"(?m)^{re.escape(key)}=", text):
-            continue
-        if not added:
-            if text and not text.endswith("\n"):
-                text += "\n"
-            text += "\n# agent-passwords (Notion)\n"
-            added = True
-        text += f"{key}={val}\n"
-    if added or not path.exists():
-        path.write_text(text)
-
-
 def ensure_claude(root: Path) -> None:
     path = root / "CLAUDE.md"
-    line = "Accounts: follow AGENTS.md (agent-passwords).\n"
+    line = "Accounts: follow AGENTS.md (notion-agent-passwords).\n"
     if path.exists():
-        if "agent-passwords" in path.read_text():
+        if "notion-agent-passwords" in path.read_text():
             return
         path.write_text(line + "\n" + path.read_text())
         return
@@ -172,7 +117,7 @@ def print_agent_import_hint(name: str, files: list[Path], root: Path) -> None:
     print("import\tagent_required")
     print(
         "hint\tRead each accounts file yourself and run "
-        f"`agent-passwords add {name} --service …` per login. "
+        f"`notion-agent-passwords add {name} --service …` per login. "
         "Do not use regex. See AGENTS.md → Importing accounts.md."
     )
     if not files:
@@ -203,7 +148,7 @@ def run_init(cfg: dict, args, *, api, query_all, title_of, rt) -> None:
             print("files\t(none)")
         for path in files:
             print(f"file\t{path.relative_to(root)}")
-        print("hint\tAgent: read these files and `agent-passwords add` each login (see AGENTS.md).")
+        print("hint\tAgent: read these files and `notion-agent-passwords add` each login (see AGENTS.md).")
         return
 
     page = find_project(cfg, name, query_all, title_of)
@@ -224,9 +169,6 @@ def run_init(cfg: dict, args, *, api, query_all, title_of, rt) -> None:
     page_url = (page or {}).get("url") or ""
 
     if args.cmd == "init" and not args.dry_run:
-        ensure_gitignore(root)
-        ensure_env_example(root)
-        upsert_dotenv(root, cfg, page_url, hub)
         ensure_claude(root)
         ensure_agents(root, name, page_url, hub)
 
