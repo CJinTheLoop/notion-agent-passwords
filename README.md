@@ -4,7 +4,7 @@ Give AI agents the logins and API keys they need without pasting them into chat 
 
 The vault is a Notion database: one page per project, one row per login. A small command, `saas-passwords`, sits in front of it. An agent runs `saas-passwords get myproject Vercel --field password` and gets back exactly one secret. It never browses the whole vault.
 
-It is one Python file plus `curl`. No packages to install. It works the same from Claude Code, Cursor, or a plain terminal.
+It is one Python file with no dependencies. No packages to install. It works the same from Claude Code, Cursor, or a plain terminal.
 
 Written up step by step in the guide: [How I give AI agents passwords without leaking them](https://cjintheloop.com/blog/agent-passwords/).
 

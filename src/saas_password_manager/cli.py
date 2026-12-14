@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Store and fetch SaaS project logins from Notion Projects / Accounts databases.
 
-Works from Cursor, Claude Code, or a normal terminal. Stdlib plus curl. No pip deps.
+Works from Cursor, Claude Code, or a normal terminal. Python standard library only.
 
 Config, first match wins per field:
 
@@ -20,9 +20,9 @@ import getpass
 import json
 import os
 import re
-import shutil
-import subprocess
 import sys
+import urllib.error
+import urllib.request
 from pathlib import Path
 
 NOTION = os.environ.get("NOTION_API_BASE", "https://api.notion.com/v1")
@@ -36,13 +36,6 @@ CONFIG_CANDIDATES = [
 def die(msg: str, code: int = 1) -> None:
     print(msg, file=sys.stderr)
     sys.exit(code)
-
-
-def curl_bin() -> str:
-    found = shutil.which("curl") or "/usr/bin/curl"
-    if not Path(found).exists():
-        die("curl not found on PATH.")
-    return found
 
 
 def find_dotenv() -> Path | None:
@@ -92,6 +85,8 @@ def load_config() -> dict:
     if path.exists():
         cfg = json.loads(path.read_text())
 
+    if dotenv and cfg.get("token") and os.environ.get("NOTION_ACCOUNTS_TOKEN") not in (None, cfg["token"]):
+        print(f"note: using the Notion token from {dotenv}, not from {path}", file=sys.stderr)
     token = os.environ.get("NOTION_ACCOUNTS_TOKEN") or cfg.get("token")
     projects_db = os.environ.get("NOTION_PROJECTS_DB") or cfg.get("projects_db")
     accounts_db = os.environ.get("NOTION_ACCOUNTS_DB") or cfg.get("accounts_db")
@@ -109,28 +104,24 @@ def load_config() -> dict:
 
 
 def api(cfg: dict, method: str, path: str, body: dict | None = None) -> dict:
-    cmd = [
-        curl_bin(),
-        "-sS",
-        "-X",
-        method,
+    # urllib, not curl: the token and any password in the body never appear in the process list.
+    req = urllib.request.Request(
         f"{NOTION}{path}",
-        "-H",
-        f"Authorization: Bearer {cfg['token']}",
-        "-H",
-        f"Notion-Version: {cfg['version']}",
-        "-H",
-        "Content-Type: application/json",
-    ]
-    if body is not None:
-        cmd.extend(["-d", json.dumps(body)])
-    proc = subprocess.run(cmd, capture_output=True, text=True)
-    if proc.returncode != 0:
-        die(f"curl failed: {proc.stderr.strip() or proc.returncode}")
+        method=method,
+        data=json.dumps(body).encode() if body is not None else None,
+        headers={"Authorization": f"Bearer {cfg['token']}", "Notion-Version": cfg["version"], "Content-Type": "application/json"},
+    )
     try:
-        data = json.loads(proc.stdout)
+        with urllib.request.urlopen(req, timeout=30) as resp:
+            raw = resp.read()
+    except urllib.error.HTTPError as e:
+        raw = e.read()
+    except urllib.error.URLError as e:
+        die(f"Could not reach Notion: {e.reason}")
+    try:
+        data = json.loads(raw)
     except json.JSONDecodeError:
-        die(f"Non-JSON from Notion: {proc.stdout[:400]}")
+        die(f"Non-JSON from Notion: {raw[:400]!r}")
     if data.get("object") == "error":
         die(f"Notion: {data.get('message') or data}")
     return data

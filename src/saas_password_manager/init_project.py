@@ -78,7 +78,7 @@ def ensure_gitignore(root: Path) -> None:
         path.write_text(".env\n.env.*\n!.env.example\n")
         return
     text = path.read_text()
-    if re.search(r"(?m)^\.env", text):
+    if re.search(r"(?m)^/?\.env(\.\*|\*)?\s*$", text):  # `.env`, `.env.*` or `.env*` on a line of its own
         return
     path.write_text(text.rstrip() + block)
 
