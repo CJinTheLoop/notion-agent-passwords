@@ -43,6 +43,8 @@ You need Python 3.9+, [age](https://github.com/FiloSottile/age) (`apt install ag
    `setup` creates the Projects and Accounts databases, generates an age key, and writes `~/.config/notion-agent-passwords/config.json` and `age-key.txt`, both readable only by you. Add `--dry-run` to see what it will create first, or `--no-encrypt` to skip encryption (not recommended).
 5. **Back up `age-key.txt`** somewhere outside Notion and outside this disk. Without it the stored passwords cannot be read.
 
+   Recent `age` releases (1.4) generate post-quantum keys by default. They work the same, but the public key is very long and older `age` versions cannot read them, so use the same `age` version on every machine that needs the vault.
+
 If you would rather build the databases by hand, make these properties with these names:
 
 | Projects | Type | Notes |
